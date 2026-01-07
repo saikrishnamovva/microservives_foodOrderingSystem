@@ -1,0 +1,112 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: rootpass
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init-multiple-dbs.sh:/docker-entrypoint-initdb.d/init-multiple-dbs.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  gateway:
+    build: ../api-gateway
+    environment:
+      SERVICE_NAME: gateway
+      DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/users_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+  users:
+    build: ../services/users
+    environment:
+      SERVICE_NAME: users
+      DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/users_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8001:8000"
+
+  menu:
+    build: ../services/menu
+    environment:
+      SERVICE_NAME: menu
+      DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/menu_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8002:8000"
+
+  orders:
+    build: ../services/orders
+    environment:
+      SERVICE_NAME: orders
+      DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/orders_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "8003:8000"
+
+  payments:
+    build: ../services/payments
+    environment:
+      SERVICE_NAME: payments
+      DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/payments_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "8004:8000"
+
+  notifications:
+    build: ../services/notifications
+    environment:
+      SERVICE_NAME: notifications
+      DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/notifications_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "8005:8000"
+
+volumes:
+  pgdata:
