@@ -28,7 +28,10 @@ services:
       retries: 20
 
   gateway:
-    build: ../api-gateway
+    build:
+      context: ..
+      dockerfile: api-gateway/Dockerfile
+
     environment:
       SERVICE_NAME: gateway
       DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/users_db
@@ -43,7 +46,10 @@ services:
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
   users:
-    build: ../services/users
+    build:
+      context: ..
+      dockerfile: services/users/Dockerfile
+
     environment:
       SERVICE_NAME: users
       DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/users_db
@@ -55,7 +61,10 @@ services:
       - "8001:8000"
 
   menu:
-    build: ../services/menu
+    build:
+      context: ..
+      dockerfile: services/menu/Dockerfile
+
     environment:
       SERVICE_NAME: menu
       DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/menu_db
@@ -67,7 +76,10 @@ services:
       - "8002:8000"
 
   orders:
-    build: ../services/orders
+    build:
+      context: ..
+      dockerfile: services/orders/Dockerfile
+
     environment:
       SERVICE_NAME: orders
       DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/orders_db
@@ -81,7 +93,10 @@ services:
       - "8003:8000"
 
   payments:
-    build: ../services/payments
+    build:
+      context: ..
+      dockerfile: services/payments/Dockerfile
+
     environment:
       SERVICE_NAME: payments
       DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/payments_db
@@ -95,7 +110,10 @@ services:
       - "8004:8000"
 
   notifications:
-    build: ../services/notifications
+    build:
+      context: ..
+      dockerfile: services/notifications/Dockerfile
+
     environment:
       SERVICE_NAME: notifications
       DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/notifications_db
