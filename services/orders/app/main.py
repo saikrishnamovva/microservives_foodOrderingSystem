@@ -1,35 +1,32 @@
-import os
 from fastapi import FastAPI
 from sqlalchemy import create_engine, text
 
-SERVICE_NAME = os.getenv("SERVICE_NAME", "service")
-DATABASE_URL = os.getenv("DATABASE_URL", "")
-RABBITMQ_URL = os.getenv("RABBITMQ_URL", "")
+from app.config import settings
+from shared.request_id import RequestIdMiddleware
+from shared.logging import setup_logging, AccessLogMiddleware
 
-app = FastAPI(title=SERVICE_NAME)
+setup_logging(settings.service_name)
+
+app = FastAPI(title=settings.service_name)
+app.add_middleware(RequestIdMiddleware)
+app.add_middleware(AccessLogMiddleware, service_name=settings.service_name)
 
 @app.get("/health")
 def health():
-    # Liveness: process is running
-    return {"status": "alive", "service": SERVICE_NAME}
+    return {"status": "alive", "service": settings.service_name}
 
 @app.get("/ready")
 def ready():
-    # Readiness: dependencies reachable
     checks = {"db": None, "rabbitmq": None}
-
-    # DB check (all services have a DB on Day 2)
     try:
-        engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+        engine = create_engine(settings.database_url, pool_pre_ping=True)
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         checks["db"] = "ok"
     except Exception as e:
         checks["db"] = f"fail: {type(e).__name__}"
 
-    # RabbitMQ check only for services that actually need it later
-    # (We’ll keep it simple today: just report configured/not configured)
-    checks["rabbitmq"] = "configured" if RABBITMQ_URL else "not_configured"
-
+    checks["rabbitmq"] = "configured" if settings.rabbitmq_url else "not_configured"
     is_ready = (checks["db"] == "ok")
-    return {"status": "ready" if is_ready else "not_ready", "service": SERVICE_NAME, "checks": checks}
+
+    return {"status": "ready" if is_ready else "not_ready", "service": settings.service_name, "checks": checks}
