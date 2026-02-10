@@ -34,7 +34,7 @@ services:
 
     environment:
       SERVICE_NAME: gateway
-      DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/users_db
+      DATABASE_URL: postgresql+psycopg://root:rootpass@postgres:5432/gateway_db
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
     depends_on:
       postgres:

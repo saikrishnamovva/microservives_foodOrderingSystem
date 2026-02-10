@@ -8,9 +8,16 @@ from shared.logging import setup_logging, AccessLogMiddleware
 from starlette.responses import Response
 
 
-setup_logging(settings.service_name)
+SERVICE_BASE = {
+  "users": "http://users:8000",
+  "menu": "http://menu:8000",
+  "orders": "http://orders:8000",
+  "payments": "http://payments:8000",
+  "notifications": "http://notifications:8000",
+}
 
-USERS_BASE_URL = "http://users:8000"
+
+setup_logging(settings.service_name)
 
 app = FastAPI(title=settings.service_name)
 app.add_middleware(RequestIdMiddleware)
@@ -72,10 +79,12 @@ def build_forward_headers(request: Request) -> dict[str, str]:
 
     return headers
 
-@app.api_route("/users/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
-async def proxy_users(path: str, request: Request):
-    url = f"{USERS_BASE_URL}/{path}"  # USERS_BASE_URL already defined above
+@app.api_route("/SERVICE_BASE[service]/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+async def proxy_users(service: str, path: str, request: Request):
+    if service not in SERVICE_BASE:
+        raise HTTPException(status_code=404, detail="Unknown service")
 
+    url = f"{SERVICE_BASE[service]}/{path}"
     headers = build_forward_headers(request)
     body = await request.body()
 

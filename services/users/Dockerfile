@@ -1,5 +1,4 @@
 FROM python:3.12-slim
-
 WORKDIR /app
 
 COPY services/users/requirements.txt ./requirements.txt
